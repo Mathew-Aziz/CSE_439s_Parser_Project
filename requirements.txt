@@ -1,0 +1,8 @@
+# ==============================================================================
+# OWNER: Member 6 (Release Packaging & QA)
+# TODO (Member 6):
+#   1. Pin the exact PyInstaller version after testing `TinyParser.spec` on Day 1.
+#   2. Add `pytest` here if you choose to run unit tests with pytest instead of
+#      Python's built-in `unittest`.
+# ==============================================================================
+pyinstaller>=6.0.0

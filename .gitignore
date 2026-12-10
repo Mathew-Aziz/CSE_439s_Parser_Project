@@ -1,0 +1,16 @@
+# Python bytecode & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# PyInstaller build outputs (keep build/*.spec, ignore generated folders)
+build/*
+!build/*.spec
+dist/
+
+# IDE settings
+.vscode/
+.idea/
