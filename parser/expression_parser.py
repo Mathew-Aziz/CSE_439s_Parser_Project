@@ -18,6 +18,14 @@ from parser.parser_base import ParserBase, TinySyntaxError
 class ExpressionParser(ParserBase):
     """Recursive-descent parser for TINY expressions and operator precedence."""
 
+    @staticmethod
+    def _op_node(op: str, left: SyntaxTreeNode, right: SyntaxTreeNode) -> SyntaxTreeNode:
+        """Builds a binary `op\\n(<op>)` node with [left, right] children."""
+        node = SyntaxTreeNode(NodeKind.EXPRESSION, f"op\n({op})")
+        node.add_child(left)
+        node.add_child(right)
+        return node
+
     def parse_exp(self) -> SyntaxTreeNode:
         """
         EBNF: exp -> simple-exp [ comparison-op simple-exp ]
@@ -32,7 +40,12 @@ class ExpressionParser(ParserBase):
                - Attach `left` and `right` via `op_node.add_child(...)` and return `op_node`.
             3. Otherwise, return `left`.
         """
-        raise NotImplementedError("TODO (Member 2): Implement ExpressionParser.parse_exp")
+        left = self.parse_simple_exp()
+        if self.current_token().type in (TokenType.LESSTHAN, TokenType.EQUAL):
+            op_tok = self.advance()
+            right = self.parse_simple_exp()
+            return self._op_node(op_tok.value, left, right)
+        return left
 
     def parse_simple_exp(self) -> SyntaxTreeNode:
         """
@@ -48,7 +61,12 @@ class ExpressionParser(ParserBase):
                - Wrap `(node, right)` under a new `op\\n({op_tok.value})` node and reassign `node`.
             3. Return `node`.
         """
-        raise NotImplementedError("TODO (Member 2): Implement ExpressionParser.parse_simple_exp")
+        node = self.parse_term()
+        while self.current_token().type in (TokenType.PLUS, TokenType.MINUS):
+            op_tok = self.advance()
+            right = self.parse_term()
+            node = self._op_node(op_tok.value, node, right)
+        return node
 
     def parse_term(self) -> SyntaxTreeNode:
         """
@@ -63,7 +81,12 @@ class ExpressionParser(ParserBase):
                - Wrap `(node, right)` under a new `op\\n({op_tok.value})` node and reassign `node`.
             3. Return `node`.
         """
-        raise NotImplementedError("TODO (Member 2): Implement ExpressionParser.parse_term")
+        node = self.parse_factor()
+        while self.current_token().type in (TokenType.MULT, TokenType.DIV):
+            op_tok = self.advance()
+            right = self.parse_factor()
+            node = self._op_node(op_tok.value, node, right)
+        return node
 
     def parse_factor(self) -> SyntaxTreeNode:
         """
@@ -85,4 +108,19 @@ class ExpressionParser(ParserBase):
             5. Otherwise, raise `TinySyntaxError` indicating an unexpected token in factor
                with `tok.line_number`.
         """
-        raise NotImplementedError("TODO (Member 2): Implement ExpressionParser.parse_factor")
+        tok = self.current_token()
+        if tok.type == TokenType.OPENBRACKET:
+            self.match(TokenType.OPENBRACKET)
+            inner = self.parse_exp()
+            self.match(TokenType.CLOSEDBRACKET)
+            return inner
+        if tok.type == TokenType.NUMBER:
+            self.advance()
+            return SyntaxTreeNode(NodeKind.EXPRESSION, f"const\n({tok.value})")
+        if tok.type == TokenType.IDENTIFIER:
+            self.advance()
+            return SyntaxTreeNode(NodeKind.EXPRESSION, f"id\n({tok.value})")
+        raise TinySyntaxError(
+            f"Syntax Error at line {tok.line_number}: Expected an expression "
+            f"('(', number or identifier), found '{tok.value}' ({tok.type.value})."
+        )
