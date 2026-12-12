@@ -38,3 +38,4 @@ mulop          -> "*" | "/"
 factor         -> "(" exp ")"
                 | NUMBER
                 | IDENTIFIER
+```
