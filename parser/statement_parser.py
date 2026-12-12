@@ -19,93 +19,113 @@ from parser.text_serializer import TextTreeSerializer
 class StatementParser(ExpressionParser):
     """Full TINY recursive-descent parser combining statements and expressions."""
 
+    # ------------------------------------------------------------------ #
+    # Helper: single place that builds statement nodes. If the constructor
+    # of SyntaxTreeNode changes, only this
+    # method needs to change.
+    # ------------------------------------------------------------------ #
+    @staticmethod
+    def _stmt_node(label: str, children: list | None = None) -> SyntaxTreeNode:
+        return SyntaxTreeNode(
+            node_kind=NodeKind.STATEMENT,
+            label=label,
+            children=children if children is not None else [],
+        )
+
     def parse(self) -> ParseResult:
         """
         Entry point called by MainWindow (Member 5).
         Parses `program -> stmt-sequence EOF` and returns a ParseResult.
-
-        TODO (Member 1):
-            1. Wrap parsing in `try ... except TinySyntaxError as exc:`.
-            2. Call `root = self.parse_stmt_sequence()`.
-            3. Enforce trailing-token check: `self.match(TokenType.EOF)` so any
-               unexpected tokens after the program ends trigger a rejection.
-            4. Generate `text_tree = TextTreeSerializer.serialize(root)`.
-            5. Return `ParseResult.success(root=root, text_tree=text_tree)`.
-            6. On `TinySyntaxError`, return `ParseResult.failure(str(exc))`.
         """
-        raise NotImplementedError("TODO (Member 1): Implement StatementParser.parse")
+        try:
+            root = self.parse_stmt_sequence()
+            # Reject any garbage tokens left after the program ends.
+            self.match(TokenType.EOF)
+            text_tree = TextTreeSerializer.serialize(root)
+            return ParseResult.success(root=root, text_tree=text_tree)
+        except TinySyntaxError as exc:
+            return ParseResult.failure(str(exc))
 
     def parse_stmt_sequence(self) -> SyntaxTreeNode:
-        """
-        EBNF: stmt-sequence -> statement { ";" statement }
-
-        TODO (Member 1):
-            1. Parse `head = self.parse_statement()` and set `current = head`.
-            2. While `self.current_token().type == TokenType.SEMICOLON`:
-               - `self.match(TokenType.SEMICOLON)`
-               - `next_stmt = self.parse_statement()`
-               - Link horizontally: `current.sibling = next_stmt`
-               - Advance `current = next_stmt`
-            3. Return `head`.
-        """
-        raise NotImplementedError("TODO (Member 1): Implement StatementParser.parse_stmt_sequence")
+        """EBNF: stmt-sequence -> statement { ";" statement }"""
+        head = self.parse_statement()
+        current = head
+        while self.current_token().type == TokenType.SEMICOLON:
+            self.match(TokenType.SEMICOLON)
+            next_stmt = self.parse_statement()
+            current.sibling = next_stmt  # horizontal link
+            current = next_stmt
+        return head
 
     def parse_statement(self) -> SyntaxTreeNode:
-        """
-        EBNF: statement -> if-stmt | repeat-stmt | assign-stmt | read-stmt | write-stmt
+        """EBNF: statement -> if-stmt | repeat-stmt | assign-stmt | read-stmt | write-stmt"""
+        token = self.current_token()
+        kind = token.type
 
-        TODO (Member 1):
-            Dispatch based on `self.current_token().type`:
-              - TokenType.IF         -> self.parse_if_stmt()
-              - TokenType.REPEAT     -> self.parse_repeat_stmt()
-              - TokenType.IDENTIFIER -> self.parse_assign_stmt()
-              - TokenType.READ       -> self.parse_read_stmt()
-              - TokenType.WRITE      -> self.parse_write_stmt()
-              - Anything else      -> raise TinySyntaxError with line number & found token.
-        """
-        raise NotImplementedError("TODO (Member 1): Implement StatementParser.parse_statement")
+        if kind == TokenType.IF:
+            return self.parse_if_stmt()
+        if kind == TokenType.REPEAT:
+            return self.parse_repeat_stmt()
+        if kind == TokenType.IDENTIFIER:
+            return self.parse_assign_stmt()
+        if kind == TokenType.READ:
+            return self.parse_read_stmt()
+        if kind == TokenType.WRITE:
+            return self.parse_write_stmt()
+
+        raise TinySyntaxError(
+            f"Syntax Error at line {token.line_number}: Expected a statement "
+            f"(if, repeat, identifier, read or write), "
+            f"found '{token.value}' ({token.type.value})."
+        )
 
     def parse_if_stmt(self) -> SyntaxTreeNode:
         """
         EBNF: if-stmt -> "if" exp "then" stmt-sequence "end"
-        AST Node (Figure 3.9):
-            - label: "if" (NodeKind.STATEMENT)
-            - children: [condition_exp, then_stmt_seq]
+        Node: "if" -> children [condition_exp, then_stmt_seq]
         """
-        raise NotImplementedError("TODO (Member 1): Implement StatementParser.parse_if_stmt")
+        self.match(TokenType.IF)
+        condition = self.parse_exp()
+        self.match(TokenType.THEN)
+        body = self.parse_stmt_sequence()
+        self.match(TokenType.END)
+        return self._stmt_node("if", [condition, body])
 
     def parse_repeat_stmt(self) -> SyntaxTreeNode:
         """
         EBNF: repeat-stmt -> "repeat" stmt-sequence "until" exp
-        AST Node (Figure 3.9):
-            - label: "repeat" (NodeKind.STATEMENT)
-            - children: [body_stmt_seq, until_condition_exp]
+        Node: "repeat" -> children [body_stmt_seq, until_condition_exp]
         """
-        raise NotImplementedError("TODO (Member 1): Implement StatementParser.parse_repeat_stmt")
+        self.match(TokenType.REPEAT)
+        body = self.parse_stmt_sequence()
+        self.match(TokenType.UNTIL)
+        condition = self.parse_exp()
+        return self._stmt_node("repeat", [body, condition])
 
     def parse_assign_stmt(self) -> SyntaxTreeNode:
         """
         EBNF: assign-stmt -> IDENTIFIER ":=" exp
-        AST Node (Figure 3.9):
-            - label: f"assign\\n({ident_token.value})" (NodeKind.STATEMENT)
-            - children: [rhs_exp]
+        Node: "assign\\n(<id>)" -> children [rhs_exp]
         """
-        raise NotImplementedError("TODO (Member 1): Implement StatementParser.parse_assign_stmt")
+        ident_token = self.match(TokenType.IDENTIFIER)
+        self.match(TokenType.ASSIGN)
+        rhs = self.parse_exp()
+        return self._stmt_node(f"assign\n({ident_token.value})", [rhs])
 
     def parse_read_stmt(self) -> SyntaxTreeNode:
         """
         EBNF: read-stmt -> "read" IDENTIFIER
-        AST Node (Figure 3.9):
-            - label: f"read\\n({ident_token.value})" (NodeKind.STATEMENT)
-            - children: []
+        Node: "read\\n(<id>)" -> no children
         """
-        raise NotImplementedError("TODO (Member 1): Implement StatementParser.parse_read_stmt")
+        self.match(TokenType.READ)
+        ident_token = self.match(TokenType.IDENTIFIER)
+        return self._stmt_node(f"read\n({ident_token.value})", [])
 
     def parse_write_stmt(self) -> SyntaxTreeNode:
         """
         EBNF: write-stmt -> "write" exp
-        AST Node (Figure 3.9):
-            - label: "write" (NodeKind.STATEMENT)
-            - children: [output_exp]
+        Node: "write" -> children [output_exp]
         """
-        raise NotImplementedError("TODO (Member 1): Implement StatementParser.parse_write_stmt")
+        self.match(TokenType.WRITE)
+        output = self.parse_exp()
+        return self._stmt_node("write", [output])
