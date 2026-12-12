@@ -40,12 +40,20 @@ class ParserBase:
     def match(self, expected_type: TokenType) -> Token:
         """
         Verifies that the current token matches `expected_type` and consumes it.
-
-        TODO (Member 1):
-            1. Inspect `token = self.current_token()`.
-            2. If `token.type == expected_type`, call `self.advance()` and return `token`.
-            3. Otherwise, raise `TinySyntaxError` with a descriptive message containing
-               `token.line_number`, `expected_type.value`, and `token.value`/`token.type.value`
-               (e.g., "Syntax Error at line 6: Expected 'THEN', found 'fact' (IDENTIFIER).").
+        Raises TinySyntaxError (with line number, expected and found token)
+        otherwise, e.g.:
+            "Syntax Error at line 6: Expected 'THEN', found 'fact' (IDENTIFIER)."
         """
-        raise NotImplementedError("TODO (Member 1): Implement ParserBase.match")
+        token = self.current_token()
+        if token.type == expected_type:
+            self.advance()
+            return token
+        raise TinySyntaxError(self.error_message(expected_type.value, token))
+
+    @staticmethod
+    def error_message(expected: str, token: Token) -> str:
+        """Builds the uniform syntax-error message used by all parsers."""
+        return (
+            f"Syntax Error at line {token.line_number}: "
+            f"Expected '{expected}', found '{token.value}' ({token.type.value})."
+        )
