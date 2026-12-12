@@ -30,4 +30,15 @@ class TextTreeSerializer:
                  siblings belong to the same statement sequence block).
             3. Join lines with `"\\n"` and return the string.
         """
-        raise NotImplementedError("TODO (Member 2): Implement TextTreeSerializer.serialize")
+        lines: list[str] = []
+        cls._walk(root, 0, lines)
+        return "\n".join(lines)
+
+    @classmethod
+    def _walk(cls, node: Optional[SyntaxTreeNode], indent: int, lines: list[str]) -> None:
+        """Appends `node` and its sibling chain at `indent`; children go one level deeper."""
+        while node is not None:
+            lines.append("  " * indent + node.label.replace("\n", " "))
+            for child in node.children:
+                cls._walk(child, indent + 1, lines)
+            node = node.sibling
