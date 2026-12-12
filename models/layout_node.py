@@ -37,9 +37,6 @@ class TreeLayoutResult:
     """Complete geometric layout ready for canvas rendering."""
     nodes: list[LayoutNode]
     edges: list[EdgeCoord]
-    canvas_width: float
-    canvas_height: float
-
-    # TODO (Member 4):
-    #   Populate `canvas_width` and `canvas_height` with outer padding so Member 6
-    #   can configure Tkinter scrollbars (`scrollregion`) accurately.
+    canvas_width: float   # max right edge of any node + TreeLayoutEngine.PADDING
+    canvas_height: float  # max bottom edge of any node + TreeLayoutEngine.PADDING
+    # Member 6 uses these for the Tkinter scrollregion: (0, 0, canvas_width, canvas_height)
