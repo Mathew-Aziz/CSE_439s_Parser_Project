@@ -51,7 +51,9 @@ class ControlPanel(tk.Frame):
         editor_frame = tk.Frame(self)
         editor_frame.grid(row=2, column=0, sticky="nsew")
         editor_frame.grid_rowconfigure(0, weight=1)
-        editor_frame.grid_columnconfigure(0, weight=1)
+        editor_frame.grid_columnconfigure(0, weight=0)
+        editor_frame.grid_columnconfigure(1, weight=1)
+        editor_frame.grid_columnconfigure(2, weight=0)
 
         self.token_text = tk.Text(
             editor_frame,
@@ -61,6 +63,18 @@ class ControlPanel(tk.Frame):
             wrap="none",
             undo=True,
         )
+        self.line_numbers = tk.Text(
+            editor_frame,
+            width=5,
+            height=28,
+            font=("Consolas", 10),
+            wrap="none",
+            takefocus=0,
+            cursor="arrow",
+            state="disabled",
+            bg="#f0f0f0",
+            fg="#666666",
+        )
         vertical_scrollbar = tk.Scrollbar(
             editor_frame, orient="vertical", command=self.token_text.yview
         )
@@ -68,12 +82,22 @@ class ControlPanel(tk.Frame):
             editor_frame, orient="horizontal", command=self.token_text.xview
         )
         self.token_text.configure(
-            yscrollcommand=vertical_scrollbar.set,
+            yscrollcommand=lambda first, last: self._on_text_scroll(
+                first, last, vertical_scrollbar
+            ),
             xscrollcommand=horizontal_scrollbar.set,
         )
-        self.token_text.grid(row=0, column=0, sticky="nsew")
-        vertical_scrollbar.grid(row=0, column=1, sticky="ns")
-        horizontal_scrollbar.grid(row=1, column=0, sticky="ew")
+        self.token_text.grid(row=0, column=1, sticky="nsew")
+        self.line_numbers.grid(row=0, column=0, sticky="ns")
+        vertical_scrollbar.grid(row=0, column=2, sticky="ns")
+        horizontal_scrollbar.grid(row=1, column=1, sticky="ew")
+
+        self.token_text.bind("<<Modified>>", self._handle_editor_modified)
+        self.token_text.bind("<Configure>", lambda _event: self._update_line_numbers())
+        self.token_text.bind("<MouseWheel>", lambda _event: self._update_line_numbers())
+        self.token_text.bind("<ButtonRelease-1>", lambda _event: self._update_line_numbers())
+        self.token_text.bind("<KeyRelease>", lambda _event: self._update_line_numbers())
+        self._update_line_numbers()
 
         self.status_label = tk.Label(
             self,
@@ -96,6 +120,34 @@ class ControlPanel(tk.Frame):
         self.token_text.delete("1.0", tk.END)
         self.token_text.insert("1.0", content)
         self.token_text.edit_modified(False)
+        self._update_line_numbers()
+
+    def _handle_editor_modified(self, _event: tk.Event) -> None:
+        """Refreshes the line gutter after any edit."""
+        self._update_line_numbers()
+
+    def _on_text_scroll(
+        self,
+        first: str,
+        last: str,
+        scrollbar: tk.Scrollbar,
+    ) -> None:
+        """Keeps the vertical scrollbar and line-number gutter synchronized."""
+        scrollbar.set(first, last)
+        self.line_numbers.yview_moveto(float(first))
+
+    def _update_line_numbers(self) -> None:
+        """Rebuilds the read-only gutter from the editor's current line count."""
+        if not hasattr(self, "line_numbers"):
+            return
+
+        last_line = int(self.token_text.index("end-1c").split(".", 1)[0])
+        line_text = "\n".join(str(line) for line in range(1, last_line + 1))
+
+        self.line_numbers.configure(state="normal")
+        self.line_numbers.delete("1.0", tk.END)
+        self.line_numbers.insert("1.0", line_text)
+        self.line_numbers.configure(state="disabled")
 
     def set_status(self, accepted: bool, message: str) -> None:
         """Updates the status banner visually (green for ACCEPTED, red for REJECTED)."""
