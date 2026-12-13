@@ -53,8 +53,10 @@ The implementation is a parser project rather than a TINY interpreter: it does n
 | LCRS syntax-tree construction | Implemented |
 | Indented text serialization | Implemented |
 | Tkinter control panel and status feedback | Implemented |
+| Synchronized line-number gutter for token input | Implemented |
 | Canvas tree rendering | Implemented |
 | Scrollbars and mouse-drag panning | Implemented |
+| Tree zoom in/out and fit-to-view controls | Implemented |
 | File and syntax error dialogs | Implemented |
 | Automated parser/I/O/layout tests | Implemented |
 | Windows standalone executable | Implemented and present |
@@ -466,7 +468,8 @@ The window is initialized by `main.py` at 1100×700 pixels with a 1000×650 mini
 The panel contains:
 
 - a token-editor text box with vertical and horizontal scrollbars;
-- a synchronized read-only line-number gutter beside the token editor;
+- a read-only line-number gutter that refreshes as the input changes;
+- vertical scrolling synchronized between the editor, gutter, and scrollbar;
 - Undo support provided by Tkinter;
 - Load File;
 - Parse;
@@ -492,6 +495,8 @@ Important methods:
 
 - `_build_canvas()`
 - `render_layout(layout)`
+- `fit_to_view()`
+- `zoom_in()` / `zoom_out()`
 - `clear()`
 - `_start_pan()`
 - `_continue_pan()`
@@ -504,6 +509,9 @@ Rendering behavior:
 - edges use thin dark lines;
 - labels are centered in bold text;
 - horizontal and vertical scrollbars control the scroll region.
+- **Fit**, **+**, and **-** toolbar buttons fit the whole tree or adjust zoom.
+- Zoom is clamped between 0.05× and 4×; rendering and scroll-region dimensions
+  scale with the current zoom.
 
 Click-and-drag with the left mouse button pans the canvas. The mouse wheel currently calls horizontal canvas scrolling.
 
@@ -561,7 +569,7 @@ Syntax and validation failures also open a modal dialog.
 
 ### 5.6 Visualization
 
-After acceptance, `TreeLayoutEngine` creates a layout and `TreeCanvas.render_layout()` draws the tree. Statement nodes are rectangles, expression nodes are ovals, and edges connect them.
+After acceptance, `TreeLayoutEngine` creates a layout and `TreeCanvas.render_layout()` draws the tree. Statement nodes are rectangles, expression nodes are ovals, and edges connect them. Use **Fit** to show the whole tree or **+** and **-** to zoom in and out.
 
 ### 5.7 Clearing
 
@@ -619,7 +627,7 @@ The layout is not a force-directed graph and does not use a general reflow algor
 
 ### 6.4 Scrolling and Panning
 
-The canvas sets a Tkinter `scrollregion` based on layout bounds plus padding. Horizontal and vertical scrollbars expose parts of large trees. The canvas also supports left-button click-and-drag panning. The mouse wheel is wired to horizontal scrolling.
+The canvas sets a Tkinter `scrollregion` based on layout bounds plus padding. Horizontal and vertical scrollbars expose parts of large trees. **Fit** scales the complete tree to the available canvas area, while **+** and **-** change its scale from 0.05× to 4×. The scroll region is recalculated at each zoom level. The canvas also supports left-button click-and-drag panning. The mouse wheel is wired to horizontal scrolling.
 
 ---
 
@@ -761,9 +769,9 @@ The executable is present at:
 dist/TinyParser.exe
 ```
 
-Verified file size: 10,434,640 bytes.
+Verified file size after rebuilding with the current UI features: 10,436,424 bytes.
 
-The executable was launched successfully enough to show running `TinyParser` processes on the development Windows system and was then stopped. Because GUI interaction was not scripted, this is a launch check rather than a full end-to-end executable test.
+The rebuilt executable launched and remained running during a two-second check on the development Windows system. Because GUI interaction was not scripted, this is a launch check rather than a full end-to-end executable test.
 
 The repository `.gitignore` ignores `dist/`, so the executable is a local deployment artifact unless the LMS submission copy includes it explicitly.
 
@@ -987,15 +995,14 @@ Git history also shows implementation commits by Martin-Amgad for the main windo
 1. Add a lexical scanner that converts raw TINY source text into tokens.
 2. Add ELSE support only if it is also adopted by the language specification.
 3. Add automatic vertical mouse-wheel scrolling.
-4. Add zoom controls and fit-to-window behavior.
-5. Add an in-app text-tree preview alongside export.
-6. Add automated Tkinter UI tests.
-7. Improve layout labels and edge routing for deeply nested trees.
-8. Add an installer and code signing.
-9. Pin an exact PyInstaller and Python version for reproducible builds.
-10. Add a clean-machine deployment checklist and recorded second-machine verification.
-11. Add export of PNG/SVG syntax-tree images.
-12. Replace TODO comments that remain in source with explicit finalized implementation notes.
+4. Add an in-app text-tree preview alongside export.
+5. Add automated Tkinter UI tests.
+6. Improve layout labels and edge routing for deeply nested trees.
+7. Add an installer and code signing.
+8. Pin an exact PyInstaller and Python version for reproducible builds.
+9. Add a clean-machine deployment checklist and recorded second-machine verification.
+10. Add export of PNG/SVG syntax-tree images.
+11. Replace TODO comments that remain in source with explicit finalized implementation notes.
 
 ### 12.4 Pending Verification
 
