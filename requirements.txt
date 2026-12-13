@@ -5,4 +5,4 @@
 #   2. Add `pytest` here if you choose to run unit tests with pytest instead of
 #      Python's built-in `unittest`.
 # ==============================================================================
-pyinstaller>=6.0.0
+pyinstaller>=6.0,<7

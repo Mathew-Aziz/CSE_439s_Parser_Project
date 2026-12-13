@@ -17,12 +17,17 @@ TODO (Member 6):
 """
 
 block_cipher = None
+import os
+
+project_root = os.path.abspath(os.path.join(SPECPATH, ".."))
+main_entry = os.path.join(project_root, "main.py")
+samples_dir = os.path.join(project_root, "samples")
 
 a = Analysis(
-    ["../main.py"],
-    pathex=[".."],
+    [main_entry],
+    pathex=[project_root],
     binaries=[],
-    datas=[("../samples", "samples")],
+    datas=[(samples_dir, "samples")],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
