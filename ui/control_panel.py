@@ -1,14 +1,3 @@
-"""
-File: ui/control_panel.py
-Owner: Member 5 (Desktop GUI Shell & User Interaction)
-
-Purpose:
-    Left-hand GUI panel containing:
-      1. Action buttons: "Load File", "Parse", "Clear", "Export Text Tree"
-      2. Scrollable multiline Text widget for entering `tokenvalue, tokentype` pairs
-      3. Clear ACCEPTED (green) / REJECTED (red) status banner + error details
-"""
-
 import tkinter as tk
 from typing import Callable
 
@@ -33,44 +22,70 @@ class ControlPanel(tk.Frame):
         self._build_widgets()
 
     def _build_widgets(self) -> None:
-        """
-        TODO (Member 5):
-            1. Add a header label ("Input Token Stream (tokenvalue, tokentype)").
-            2. Create a button toolbar with:
-               - "Load File"        -> command=self._on_load_file
-               - "Parse"            -> command=self._on_parse
-               - "Clear"            -> command=self._on_clear
-               - "Export Text Tree" -> command=self._on_export_text
-            3. Create a scrollable `tk.Text` editor (`self.token_text`) with a vertical
-               `tk.Scrollbar` so users can paste or edit token lists directly.
-            4. Create a prominent status banner (`self.status_label`) at the bottom
-               that displays "READY", "ACCEPTED", or "REJECTED: <reason>".
-        """
-        # Minimal functional placeholder so the app launches on Day 1:
-        header = tk.Label(self, text="Input Tokens (tokenvalue, tokentype):", font=("Segoe UI", 10, "bold"))
-        header.pack(anchor="w", pady=(0, 6))
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(2, weight=1)
 
-        btn_frame = tk.Frame(self)
-        btn_frame.pack(fill="x", pady=(0, 8))
-        tk.Button(btn_frame, text="Load File", command=self._on_load_file).pack(side="left", padx=(0, 4))
-        tk.Button(btn_frame, text="Parse", command=self._on_parse).pack(side="left", padx=4)
-        tk.Button(btn_frame, text="Clear", command=self._on_clear).pack(side="left", padx=4)
-        tk.Button(btn_frame, text="Export Text", command=self._on_export_text).pack(side="left", padx=4)
+        header = tk.Label(
+            self,
+            text="Input Token Stream (tokenvalue, tokentype)",
+            font=("Segoe UI", 10, "bold"),
+        )
+        header.grid(row=0, column=0, sticky="w", pady=(0, 6))
 
-        self.token_text = tk.Text(self, width=36, height=28, font=("Consolas", 10))
-        self.token_text.pack(fill="both", expand=True)
+        toolbar = tk.Frame(self)
+        toolbar.grid(row=1, column=0, sticky="ew", pady=(0, 8))
+        for column in range(4):
+            toolbar.grid_columnconfigure(column, weight=1)
+
+        buttons = (
+            ("Load File", self._on_load_file),
+            ("Parse", self._on_parse),
+            ("Clear", self._on_clear),
+            ("Export Text", self._on_export_text),
+        )
+        for column, (label, command) in enumerate(buttons):
+            tk.Button(toolbar, text=label, command=command).grid(
+                row=0, column=column, sticky="ew", padx=(0 if column == 0 else 4, 0)
+            )
+
+        editor_frame = tk.Frame(self)
+        editor_frame.grid(row=2, column=0, sticky="nsew")
+        editor_frame.grid_rowconfigure(0, weight=1)
+        editor_frame.grid_columnconfigure(0, weight=1)
+
+        self.token_text = tk.Text(
+            editor_frame,
+            width=36,
+            height=28,
+            font=("Consolas", 10),
+            wrap="none",
+            undo=True,
+        )
+        vertical_scrollbar = tk.Scrollbar(
+            editor_frame, orient="vertical", command=self.token_text.yview
+        )
+        horizontal_scrollbar = tk.Scrollbar(
+            editor_frame, orient="horizontal", command=self.token_text.xview
+        )
+        self.token_text.configure(
+            yscrollcommand=vertical_scrollbar.set,
+            xscrollcommand=horizontal_scrollbar.set,
+        )
+        self.token_text.grid(row=0, column=0, sticky="nsew")
+        vertical_scrollbar.grid(row=0, column=1, sticky="ns")
+        horizontal_scrollbar.grid(row=1, column=0, sticky="ew")
 
         self.status_label = tk.Label(
             self,
-            text="Status: READY",
+            text="READY",
             bg="#e0e0e0",
             fg="#222222",
             font=("Segoe UI", 10, "bold"),
             pady=8,
-            wraplength=280,
+            wraplength=320,
             justify="left",
         )
-        self.status_label.pack(fill="x", pady=(8, 0))
+        self.status_label.grid(row=3, column=0, sticky="ew", pady=(8, 0))
 
     def get_input_text(self) -> str:
         """Returns the full text inside the token editor."""
@@ -80,6 +95,7 @@ class ControlPanel(tk.Frame):
         """Replaces the token editor contents with `content`."""
         self.token_text.delete("1.0", tk.END)
         self.token_text.insert("1.0", content)
+        self.token_text.edit_modified(False)
 
     def set_status(self, accepted: bool, message: str) -> None:
         """Updates the status banner visually (green for ACCEPTED, red for REJECTED)."""
@@ -90,4 +106,4 @@ class ControlPanel(tk.Frame):
 
     def reset_status(self) -> None:
         """Resets the status banner back to neutral READY state."""
-        self.status_label.config(text="Status: READY", bg="#e0e0e0", fg="#222222")
+        self.status_label.config(text="READY", bg="#e0e0e0", fg="#222222")
