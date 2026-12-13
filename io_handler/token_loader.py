@@ -24,22 +24,35 @@ class TokenStreamLoader:
 
     @classmethod
     def load_from_text(cls, raw_text: str) -> list[Token]:
-        """
-        Parses multi-line `tokenvalue, tokentype` input into a list of Tokens.
+        if raw_text is None or not raw_text.strip():
+            raise TokenValidationError("Input token list is empty.")
 
-        TODO (Member 3):
-            1. Check if `raw_text` is None or blank -> raise TokenValidationError
-               ("Input token list is empty.").
-            2. Iterate over `raw_text.splitlines()` with `enumerate(..., start=1)` so
-               `line_number` always matches the user's visible line number.
-            3. Skip completely blank/whitespace-only lines.
-            4. Verify `","` exists in the line; otherwise raise TokenValidationError
-               with the exact line number (e.g., "Line 4: Expected 'tokenvalue, tokentype'").
-            5. Split from the right using `line.rsplit(",", 1)` and `.strip()` both
-               `raw_value` and `raw_type`.
-            6. Validate `raw_value != ""` (missing token value) and verify `raw_type`
-               is in `cls._ALLOWED_TYPES` (case-sensitive check per Section VIII Note 1).
-            7. Ensure at least one real token was parsed, then append a final
-               `Token(value="EOF", type=TokenType.EOF, line_number=last_line + 1)`.
-        """
-        raise NotImplementedError("TODO (Member 3): Implement TokenStreamLoader.load_from_text")
+        tokens: list[Token] = []
+        for line_number, line in enumerate(raw_text.splitlines(), start=1):
+            if line.strip():
+                tokens.append(cls._parse_line(line, line_number))
+
+        last_line_number = tokens[-1].line_number
+        tokens.append(Token(value="EOF", type=TokenType.EOF, line_number=last_line_number + 1))
+        return tokens
+
+    @classmethod
+    def _parse_line(cls, line: str, line_number: int) -> Token:
+        if "," not in line:
+            raise TokenValidationError(
+                f"Line {line_number}: Expected 'tokenvalue, tokentype'."
+            )
+
+        raw_value, raw_type = line.rsplit(",", 1)
+        value, type_name = raw_value.strip(), raw_type.strip()
+
+        if not value:
+            raise TokenValidationError(f"Line {line_number}: Missing token value.")
+
+        token_type = cls._ALLOWED_TYPES.get(type_name)
+        if token_type is None:
+            raise TokenValidationError(
+                f"Line {line_number}: Unknown token type '{type_name}'."
+            )
+
+        return Token(value=value, type=token_type, line_number=line_number)

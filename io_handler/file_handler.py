@@ -20,28 +20,30 @@ class FileHandler:
 
     @staticmethod
     def read_text_file(file_path: str) -> str:
-        """
-        Validates `file_path` and returns its UTF-8 text contents.
+        if file_path is None or not file_path.strip():
+            raise FileIOError("No file selected.")
 
-        TODO (Member 3):
-            1. Check if `file_path` is None or empty/whitespace (e.g., user closed
-               the file dialog or pressed OK with nothing selected) -> raise FileIOError.
-            2. Convert to `Path(file_path)` and verify `.exists()` and `.is_file()`
-               -> raise FileIOError with a clear message if invalid.
-            3. Read the file safely (`encoding="utf-8"`), catching `OSError` and
-               `UnicodeDecodeError` -> raise FileIOError.
-            4. Check if the stripped file content is empty -> raise FileIOError
-               ("Selected file is empty.").
-        """
-        raise NotImplementedError("TODO (Member 3): Implement FileHandler.read_text_file")
+        path = Path(file_path)
+        if not path.exists() or not path.is_file():
+            raise FileIOError(f"File not found: {file_path}")
+
+        try:
+            content = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            raise FileIOError("Selected file is not a valid UTF-8 text file.")
+        except OSError as error:
+            raise FileIOError(f"Cannot read file: {error}")
+
+        if not content.strip():
+            raise FileIOError("Selected file is empty.")
+        return content
 
     @staticmethod
     def write_text_file(file_path: str, content: str) -> None:
-        """
-        Exports `content` (e.g., indented syntax tree fallback) to `file_path`.
+        if file_path is None or not file_path.strip():
+            raise FileIOError("No output path selected.")
 
-        TODO (Member 3):
-            1. Guard against empty/canceled `file_path` -> raise FileIOError.
-            2. Write `content` with UTF-8 encoding, catching `OSError` -> raise FileIOError.
-        """
-        raise NotImplementedError("TODO (Member 3): Implement FileHandler.write_text_file")
+        try:
+            Path(file_path).write_text(content, encoding="utf-8")
+        except OSError as error:
+            raise FileIOError(f"Cannot write file: {error}")

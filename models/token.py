@@ -46,6 +46,5 @@ class Token:
     type: TokenType
     line_number: int  # 1-based line number in input text/file for error reporting
 
-    # TODO (Member 3):
-    #   Add a helper method `__str__` or `format_display()` if needed for clean
-    #   syntax error messages (e.g., `f"'{self.value}' ({self.type.value})"`).
+    def __str__(self) -> str:
+        return f"'{self.value}' ({self.type.value})"
